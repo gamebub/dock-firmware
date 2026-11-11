@@ -33,7 +33,7 @@ pub struct Gamepad {
     pub has_analog: bool,
 }
 
-#[repr(C, packed)]
+#[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct GamepadData {
     buttons: u32,
@@ -44,6 +44,8 @@ pub struct GamepadData {
     ry: i16,
     rz: i16,
 }
+
+const _: () = assert!(core::mem::size_of::<GamepadData>() == 16);
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GamepadId(pub u32);
