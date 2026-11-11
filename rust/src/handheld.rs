@@ -205,14 +205,15 @@ impl PacketQueue {
     pub fn push_back(&self, packet: Packet) {
         let mut queue = self.packets.lock(Duration::infinite()).unwrap();
 
-        // If the last packet pushed is a REQ_GAMEPAD_DATA packet, just replace it.
+        // If there is already a REQ_GAMEPAD_DATA packet for this controller in the queue, replace it.
         if packet.id == REQ_GAMEPAD_DATA {
-            if let Some(back) = queue.back_mut()
-                && back.id == REQ_GAMEPAD_DATA
-            {
-                *back = packet;
-                log::warn!("Dropping gamepad data");
-                return;
+            let target_id = &packet.payload()[0..4];
+            for entry in queue.iter_mut().rev() {
+                if entry.id == REQ_GAMEPAD_DATA && &entry.payload()[0..4] == target_id {
+                    *entry = packet;
+                    log::warn!("Dropping gamepad data");
+                    return;
+                }
             }
         }
 
