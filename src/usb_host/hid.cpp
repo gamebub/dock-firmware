@@ -15,13 +15,19 @@ constexpr size_t kMaxGamepads = CFG_TUH_HID;
 static std::array<std::optional<UsbHidGamepad>, kMaxGamepads> gamepads;
 
 bool IsHidGamepad(std::span<const uint8_t> descriptor) {
-    // TODO
+    // TODO: Parse HID report descriptor once GenericHidDriver is implemented
     static_cast<void>(descriptor);
-    return true;
+    return false;
 }
 
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_report, uint16_t desc_len) {
     log_info("USB HID device mount dev_addr=%u instance=%u", dev_addr, instance);
+
+    std::span<const uint8_t> descriptor(desc_report, static_cast<size_t>(desc_len));
+    if (!IsHidGamepad(descriptor)) {
+        log_info("Not USB HID gamepad");
+        return;
+    }
 
     // Find an empty slot.
     UsbHidGamepad* gamepad = nullptr;
@@ -42,20 +48,10 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
     gamepad->instance = instance;
 
     // Find a driver.
-    std::span<const uint8_t> descriptor(desc_report, static_cast<size_t>(desc_len));
     uint16_t vid;
     uint16_t pid;
     tuh_vid_pid_get(dev_addr, &vid, &pid);
-    std::unique_ptr<UsbHidDriver> driver = nullptr;
-
-    if (driver == nullptr) {
-        if (!IsHidGamepad(descriptor)) {
-            log_info("Not USB HID gamepad");
-            return;
-        }
-        driver = std::make_unique<GenericHidDriver>(*gamepad);
-    }
-    gamepad->driver = std::move(driver);
+    gamepad->driver = std::make_unique<GenericHidDriver>(*gamepad);
 
     // Initialize driver
     gamepad->driver->Initialize(descriptor);
