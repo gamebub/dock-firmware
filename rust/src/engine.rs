@@ -46,6 +46,10 @@ impl Engine {
         }
     }
 
+    fn active_handheld(&mut self) -> Option<&mut Handheld> {
+        self.handheld.as_mut().filter(|h| h.active())
+    }
+
     fn handle(&mut self, message: Message) {
         match message {
             Message::HandheldMount => {
@@ -82,21 +86,21 @@ impl Engine {
                 if !g.wired {
                     self.bluetooth_pairing = None;
                 }
-                self.gamepads.push(g);
-                if let Some(handheld) = self.handheld.as_mut() {
-                    handheld.handle_gamepad_connected(self.gamepads.last().unwrap());
+                if let Some(handheld) = self.active_handheld() {
+                    handheld.handle_gamepad_connected(&g);
                 }
+                self.gamepads.push(g);
             }
             Message::GamepadDisconnected(id) => {
                 log::info!("Gamepad disconnected: id={}", id.as_u32());
                 self.gamepads.retain(|x| x.id != id);
 
-                if let Some(handheld) = self.handheld.as_mut() {
+                if let Some(handheld) = self.active_handheld() {
                     handheld.handle_gamepad_disconnected(id);
                 }
             }
             Message::GamepadData(id, data) => {
-                if let Some(handheld) = self.handheld.as_mut() {
+                if let Some(handheld) = self.active_handheld() {
                     handheld.handle_gamepad_data(id, &data);
                 }
             }
