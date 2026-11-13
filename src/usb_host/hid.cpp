@@ -67,7 +67,8 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
         gamepad->gamepad_id,
         (uint32_t)gamepad->driver->GetGamepadType(),
         device_id,
-        true
+        /* wired= */ true,
+        /* has_analog= */ true
     );
 }
 

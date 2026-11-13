@@ -60,8 +60,8 @@ static void ReportEvent(uint32_t gamepad_id, xinputh_interface_t const* xid_itf)
     data.ly = (p->sThumbLY == INT16_MIN) ? INT16_MAX : -p->sThumbLY;
     data.rx = p->sThumbRX;
     data.ry = (p->sThumbRY == INT16_MIN) ? INT16_MAX : -p->sThumbRY;
-    data.lz = static_cast<uint16_t>(p->bLeftTrigger) << 8;
-    data.rz = static_cast<uint16_t>(p->bRightTrigger) << 8;
+    data.lz = static_cast<int16_t>(static_cast<int32_t>(p->bLeftTrigger) * INT16_MAX / 255);
+    data.rz = static_cast<int16_t>(static_cast<int32_t>(p->bRightTrigger) * INT16_MAX / 255);
     
     rust_event_gamepad_data(gamepad_id, data);
 }
@@ -136,7 +136,8 @@ void tuh_xinput_mount_cb(uint8_t dev_addr, uint8_t instance, const xinputh_inter
             gamepad_id,
             (uint32_t)gamepad_type,
             device_id,
-            true
+            /* wired= */ true,
+            /* has_analog= */ true
         );
         return;
     }

@@ -9,10 +9,10 @@ struct GamepadData {
     uint32_t buttons;
     int16_t lx;
     int16_t ly;
-    uint16_t lz;
+    int16_t lz;
     int16_t rx;
     int16_t ry;
-    uint16_t rz;
+    int16_t rz;
 };
 
 extern "C" {
@@ -20,7 +20,13 @@ void rust_init(void);
 
 uint32_t rust_gamepad_allocate_id(void);
 
-void rust_event_gamepad_connected(uint32_t id, uint32_t kind, const uint8_t* device_id_ptr, bool wired);
+void rust_event_gamepad_connected(
+    uint32_t id,
+    uint32_t kind,
+    const uint8_t* device_id_ptr,
+    bool wired,
+    bool has_analog
+);
 void rust_event_gamepad_data(uint32_t id, GamepadData data);
 void rust_event_gamepad_disconnected(uint32_t id);
 

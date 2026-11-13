@@ -16,6 +16,7 @@ pub extern "C" fn rust_event_gamepad_connected(
     kind: u32,
     device_id_ptr: *const u8,
     wired: bool,
+    has_analog: bool,
 ) {
     let device_id = unsafe { core::slice::from_raw_parts(device_id_ptr, 8) };
     let gp = Gamepad {
@@ -23,6 +24,7 @@ pub extern "C" fn rust_event_gamepad_connected(
         kind,
         device_id: device_id.try_into().unwrap(),
         wired,
+        has_analog,
     };
     engine::send(engine::Message::GamepadConnected(gp));
 }

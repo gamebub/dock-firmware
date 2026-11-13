@@ -30,6 +30,7 @@ pub struct Gamepad {
     pub kind: u32,
     pub device_id: [u8; 8],
     pub wired: bool,
+    pub has_analog: bool,
 }
 
 #[repr(C, packed)]
@@ -38,10 +39,10 @@ pub struct GamepadData {
     buttons: u32,
     lx: i16,
     ly: i16,
-    lz: u16,
+    lz: i16,
     rx: i16,
     ry: i16,
-    rz: u16,
+    rz: i16,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

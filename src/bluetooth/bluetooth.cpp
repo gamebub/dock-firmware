@@ -11,6 +11,9 @@
 
 namespace {
 constexpr size_t kStackSize = 16 * 1024;
+
+/// Threshold for reporting triggers as L2/R2 presses
+constexpr int32_t kTriggerThreshold = 32;
 }
 
 struct GamepadInfo {
@@ -79,6 +82,28 @@ static void platform_on_device_disconnected(uni_hid_device_t* d) {
     rust_event_gamepad_disconnected(GetGamepadInfo(d)->id);
 }
 
+static bool has_analog_sticks(uni_hid_device_t* d) {
+    // TODO figure out if we need to hardcode these
+    if (d->controller_type == k_eControllerType_iCadeController ||
+        d->controller_type == k_eControllerType_SmartTVRemoteController ||
+        d->controller_type == k_eControllerType_AtariJoystick) {
+        return false;
+    }
+    // Nintendo Online SNES and Genesis
+    if (d->vendor_id == 0x057e && (d->product_id == 0x2017 || d->product_id == 0x201e)) {
+        return false;
+    }
+    // 8BitDo digital controllers
+    if (d->vendor_id == 0x2820 && d->product_id == 0x0009) {
+        return false;
+    }
+    if (d->vendor_id == 0x2dc8 && (d->product_id == 0x0651 || d->product_id == 0x2830 ||
+                                  d->product_id == 0x2840 || d->product_id == 0x3230)) {
+        return false;
+    }
+    return true;
+}
+
 static uni_error_t platform_on_device_ready(uni_hid_device_t* d) {
     logi("my_platform: device ready: %p\n", d);
 
@@ -93,7 +118,8 @@ static uni_error_t platform_on_device_ready(uni_hid_device_t* d) {
         gamepad_id,
         (uint32_t)d->controller_type,
         device_id,
-        false
+        /* wired= */ false,
+        has_analog_sticks(d)
     );
 
     if (d->report_parser.set_player_leds != NULL) {
@@ -111,11 +137,14 @@ static void platform_on_controller_data(uni_hid_device_t* d, uni_controller_t* c
         GamepadData data;
         data.buttons = ((gp->buttons & 0b1111) << 0) | ((gp->dpad & 0b1111) << 4) | ((gp->misc_buttons & 0b1111) << 8) |
                        (((gp->buttons & 0b1111110000) >> 4) << 12);
+        data.buttons |= (gp->brake > kTriggerThreshold) ? (1 << 14) : 0;
+        data.buttons |= (gp->throttle > kTriggerThreshold) ? (1 << 15) : 0;
         auto scale_stick = [](int32_t v) -> int16_t {
             return static_cast<int16_t>(std::clamp<int32_t>(v, -512, 511) * 64);
         };
-        auto scale_trigger = [](int32_t v) -> uint16_t {
-            return static_cast<uint16_t>(std::clamp<int32_t>(v, 0, 1023) * 64);
+        auto scale_trigger = [](int32_t v) -> int16_t {
+            v = std::clamp<int32_t>(v, 0, 1023);
+            return static_cast<int16_t>(v * INT16_MAX / 1023);
         };
 
         data.lx = scale_stick(gp->axis_x);
