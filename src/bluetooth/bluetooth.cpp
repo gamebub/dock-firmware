@@ -1,5 +1,7 @@
 #include "bluetooth/bluetooth.h"
 
+#include <algorithm>
+
 #include "FreeRTOS.h"
 #include "pico/cyw43_arch.h"
 #include "priorities.h"
@@ -109,12 +111,19 @@ static void platform_on_controller_data(uni_hid_device_t* d, uni_controller_t* c
         GamepadData data;
         data.buttons = ((gp->buttons & 0b1111) << 0) | ((gp->dpad & 0b1111) << 4) | ((gp->misc_buttons & 0b1111) << 8) |
                        (((gp->buttons & 0b1111110000) >> 4) << 12);
-        data.lx = (int16_t)(gp->axis_x << 6);
-        data.ly = (int16_t)(gp->axis_y << 6);
-        data.lz = (uint16_t)(gp->brake << 6);
-        data.rx = (int16_t)(gp->axis_rx << 6);
-        data.ry = (int16_t)(gp->axis_ry << 6);
-        data.rz = (uint16_t)(gp->throttle << 6);
+        auto scale_stick = [](int32_t v) -> int16_t {
+            return static_cast<int16_t>(std::clamp<int32_t>(v, -512, 511) * 64);
+        };
+        auto scale_trigger = [](int32_t v) -> uint16_t {
+            return static_cast<uint16_t>(std::clamp<int32_t>(v, 0, 1023) * 64);
+        };
+
+        data.lx = scale_stick(gp->axis_x);
+        data.ly = scale_stick(gp->axis_y);
+        data.lz = scale_trigger(gp->brake);
+        data.rx = scale_stick(gp->axis_rx);
+        data.ry = scale_stick(gp->axis_ry);
+        data.rz = scale_trigger(gp->throttle);
         rust_event_gamepad_data(
             GetGamepadInfo(d)->id,
             data
