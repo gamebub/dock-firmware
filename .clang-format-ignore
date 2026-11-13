@@ -1,0 +1,7 @@
+external/
+src/freertos_rust_shim.c
+src/usb_device/reset_interface.c
+include/FreeRTOSConfig.h
+include/btstack_config.h
+include/sdkconfig.h
+include/tusb_config.h

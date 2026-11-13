@@ -1,0 +1,27 @@
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 120
+PointerAlignment: Left
+DerivePointerAlignment: false
+BreakBeforeBraces: Attach
+BreakBeforeBinaryOperators: NonAssignment
+IndentCaseLabels: true
+SpacesBeforeTrailingComments: 1
+AlignTrailingComments:
+  Kind: Never
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+LambdaBodyIndentation: OuterScope
+AlignAfterOpenBracket: BlockIndent
+AlignOperands: DontAlign
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+PenaltyReturnTypeOnItsOwnLine: 1000
+ReflowComments: false
+Cpp11BracedListStyle: false
+InsertNewlineAtEOF: true
