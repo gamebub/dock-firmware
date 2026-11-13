@@ -40,7 +40,7 @@ struct HandheldDeviceState {
     size_t transfer_failures = 0;
 };
 
-static std::optional<HandheldDeviceState> handheld_device { };
+static std::optional<HandheldDeviceState> handheld_device{};
 
 static uint8_t configDescriptorBuf[256];
 
@@ -54,8 +54,7 @@ static void config_descriptor_xfer_complete_cb(tuh_xfer_t* xfer);
 static void bulk_out_xfer_complete_cb(tuh_xfer_t* xfer);
 static void pump_handheld_packet_queue(void);
 
-void usb_host_task(void*)
-{
+void usb_host_task(void*) {
     // Initialize USB host stack
     pio_usb_configuration_t pio_cfg = PIO_USB_DEFAULT_CONFIG;
     pio_cfg.pin_dp = PIN_USB_DP;
@@ -69,8 +68,7 @@ void usb_host_task(void*)
     }
 }
 
-void InitUsbHost()
-{
+void InitUsbHost() {
     // Output 12 MHz clock to USB IC
     gpio_set_function(PIN_USB_CLK_OUT, GPIO_FUNC_GPCK);
     gpio_set_dir(PIN_USB_CLK_OUT, true);
@@ -89,15 +87,20 @@ void InitUsbHost()
 
     // Create USB task, pin it to core 1.
     TaskHandle_t task_handle;
-    xTaskCreate(usb_host_task, "usbh", kStackSize, NULL, static_cast<UBaseType_t>(TaskPriority::kUsbHost),
-        &task_handle);
+    xTaskCreate(
+        usb_host_task,
+        "usbh",
+        kStackSize,
+        NULL,
+        static_cast<UBaseType_t>(TaskPriority::kUsbHost),
+        &task_handle
+    );
     vTaskCoreAffinitySet(task_handle, 1 << 1);
 }
 
 /// Return the port that the device is plugged into, or 0 if not plugged into the root hub.
-static uint8_t GetDeviceHubPort(uint8_t device_address)
-{
-    hcd_devtree_info_t devtree_info { };
+static uint8_t GetDeviceHubPort(uint8_t device_address) {
+    hcd_devtree_info_t devtree_info{};
     hcd_devtree_get_info(device_address, &devtree_info);
     uint8_t port = devtree_info.hub_port;
 
@@ -109,13 +112,11 @@ static uint8_t GetDeviceHubPort(uint8_t device_address)
     return port;
 }
 
-void UsbHandheldControlOut2(uint8_t request, uint16_t value, uintptr_t tag, const uint8_t* data, size_t data_len)
-{
+void UsbHandheldControlOut2(uint8_t request, uint16_t value, uintptr_t tag, const uint8_t* data, size_t data_len) {
     UsbHandheldControlOut(request, value, tag, std::span(data, data_len));
 }
 
-void UsbHandheldControlOut(uint8_t request, uint16_t value, uintptr_t tag, std::span<const uint8_t> data)
-{
+void UsbHandheldControlOut(uint8_t request, uint16_t value, uintptr_t tag, std::span<const uint8_t> data) {
     if (data.size() > kXferBufferLen) {
         log_error("Control Out too large");
         return;
@@ -148,17 +149,11 @@ void UsbHandheldControlOut(uint8_t request, uint16_t value, uintptr_t tag, std::
     bool result = tuh_control_xfer(&xfer);
     if (!result) {
         free(buffer);
-        rust_event_handheld_xfer_complete(
-            request,
-            false,
-            tag,
-            (const uint8_t*)4,
-            0);
+        rust_event_handheld_xfer_complete(request, false, tag, (const uint8_t*)4, 0);
     }
 }
 
-void UsbHandheldControlIn(uint8_t request, uint16_t value, uintptr_t tag, uint16_t length)
-{
+void UsbHandheldControlIn(uint8_t request, uint16_t value, uintptr_t tag, uint16_t length) {
     // TODO: use a free-list instead of malloc?
     uint8_t* buffer = (uint8_t*)malloc(length);
 
@@ -189,8 +184,7 @@ void UsbHandheldControlIn(uint8_t request, uint16_t value, uintptr_t tag, uint16
     }
 }
 
-void tuh_mount_cb(uint8_t dev_addr)
-{
+void tuh_mount_cb(uint8_t dev_addr) {
     uint16_t vid = 0;
     uint16_t pid = 0;
     tuh_vid_pid_get(dev_addr, &vid, &pid);
@@ -217,11 +211,11 @@ void tuh_mount_cb(uint8_t dev_addr)
         configDescriptorBuf,
         sizeof(configDescriptorBuf),
         config_descriptor_xfer_complete_cb,
-        /* user_data= */ 0);
+        /* user_data= */ 0
+    );
 }
 
-void tuh_umount_cb(uint8_t dev_addr)
-{
+void tuh_umount_cb(uint8_t dev_addr) {
     printf("Unmounted USB device address=%d\n", dev_addr);
     if (handheld_device.has_value() && handheld_device->address == dev_addr) {
         handheld_device.reset();
@@ -229,8 +223,7 @@ void tuh_umount_cb(uint8_t dev_addr)
     }
 }
 
-void config_descriptor_xfer_complete_cb(tuh_xfer_t* xfer)
-{
+void config_descriptor_xfer_complete_cb(tuh_xfer_t* xfer) {
     if (xfer->result != XFER_RESULT_SUCCESS) {
         printf("Failed to retrieve config descriptor: %d\n", xfer->result);
         return;
@@ -255,7 +248,8 @@ void config_descriptor_xfer_complete_cb(tuh_xfer_t* xfer)
 
             // Check for the required vendor-specific interface.
             current_interface_is_vendor = false;
-            if (itf_desc->bInterfaceClass == TUSB_CLASS_VENDOR_SPECIFIC && itf_desc->bInterfaceSubClass == 1 && itf_desc->bInterfaceProtocol == 0) {
+            if (itf_desc->bInterfaceClass == TUSB_CLASS_VENDOR_SPECIFIC && itf_desc->bInterfaceSubClass == 1
+                && itf_desc->bInterfaceProtocol == 0) {
                 current_interface_is_vendor = true;
                 handheld_device->vendor_itf_num = itf_desc->bInterfaceNumber;
             }
@@ -278,13 +272,17 @@ void config_descriptor_xfer_complete_cb(tuh_xfer_t* xfer)
     }
 
     // Complete the mount.
-    printf("Vendor interface: num=%d ep_out=%02x ep_in=%02x\n", handheld_device->vendor_itf_num, handheld_device->vendor_ep_out, handheld_device->vendor_ep_in);
+    printf(
+        "Vendor interface: num=%d ep_out=%02x ep_in=%02x\n",
+        handheld_device->vendor_itf_num,
+        handheld_device->vendor_ep_out,
+        handheld_device->vendor_ep_in
+    );
     handheldOutPacketBusy = false;
     rust_event_handheld_mount();
 }
 
-void tuh_cdc_rx_cb(uint8_t idx)
-{
+void tuh_cdc_rx_cb(uint8_t idx) {
     tuh_itf_info_t info;
     if (!tuh_cdc_itf_get_info(idx, &info)) {
         return;
@@ -316,25 +314,23 @@ void tuh_cdc_rx_cb(uint8_t idx)
     }
 }
 
-usbh_class_driver_t const* usbh_app_driver_get_cb(uint8_t* driver_count)
-{
+usbh_class_driver_t const* usbh_app_driver_get_cb(uint8_t* driver_count) {
     *driver_count = 1;
     return &usbh_xinput_driver;
 }
 
-static void control_xfer_complete_cb(tuh_xfer_t* xfer)
-{
+static void control_xfer_complete_cb(tuh_xfer_t* xfer) {
     rust_event_handheld_xfer_complete(
         xfer->setup->bRequest,
         xfer->result == XFER_RESULT_SUCCESS,
         xfer->user_data,
         xfer->buffer,
-        xfer->actual_len);
+        xfer->actual_len
+    );
     free(xfer->buffer);
 }
 
-static void bulk_out_xfer_complete_cb(tuh_xfer_t* xfer)
-{
+static void bulk_out_xfer_complete_cb(tuh_xfer_t* xfer) {
     handheldOutPacketBusy = false;
     if (!handheld_device.has_value()) {
         return;
@@ -351,8 +347,7 @@ static void bulk_out_xfer_complete_cb(tuh_xfer_t* xfer)
     }
 }
 
-void pump_handheld_packet_queue()
-{
+void pump_handheld_packet_queue() {
     if (handheldOutPacketBusy || !handheld_device.has_value()) {
         return;
     }

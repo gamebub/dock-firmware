@@ -20,7 +20,7 @@ constexpr size_t kStackSize = 8 * 1024;
 constexpr size_t kStdoutTimeoutUs = 500000;
 constexpr size_t kBufferCapacity = 2048;
 
-constexpr size_t kControlInterface = 2;  // hard-coded, from descriptors
+constexpr size_t kControlInterface = 2; // hard-coded, from descriptors
 
 constexpr size_t kRequestGetInfo = 0;
 constexpr size_t kRequestReboot = 1;
@@ -71,7 +71,7 @@ stdio_driver_t stdio_usb = {
 #endif
 };
 
-}  // namespace
+} // namespace
 
 void usb_device_task(void*) {
     uint64_t connection_time = 0;
@@ -126,8 +126,14 @@ void InitUsbDevice() {
 
     // Create USB task, pin it to core 0.
     TaskHandle_t task_handle;
-    xTaskCreate(usb_device_task, "usbd", kStackSize, NULL, static_cast<UBaseType_t>(TaskPriority::kUsbDevice),
-                &task_handle);
+    xTaskCreate(
+        usb_device_task,
+        "usbd",
+        kStackSize,
+        NULL,
+        static_cast<UBaseType_t>(TaskPriority::kUsbDevice),
+        &task_handle
+    );
     vTaskCoreAffinitySet(task_handle, 1 << 0);
 }
 

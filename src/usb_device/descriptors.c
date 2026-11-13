@@ -27,6 +27,7 @@
  */
 
 #include <stdio.h>
+
 #include "tusb.h"
 
 uint32_t rust_info_serial_number(void);
@@ -88,11 +89,24 @@ static tusb_desc_device_t usbd_desc_device = {
 };
 
 static const uint8_t usbd_desc_cfg[USBD_DESC_LEN] = {
-    TUD_CONFIG_DESCRIPTOR(1, USBD_ITF_MAX, USBD_STR_0, USBD_DESC_LEN, USBD_CONFIGURATION_DESCRIPTOR_ATTRIBUTE,
-        USBD_MAX_POWER_MA),
+    TUD_CONFIG_DESCRIPTOR(
+        1,
+        USBD_ITF_MAX,
+        USBD_STR_0,
+        USBD_DESC_LEN,
+        USBD_CONFIGURATION_DESCRIPTOR_ATTRIBUTE,
+        USBD_MAX_POWER_MA
+    ),
 
-    TUD_CDC_DESCRIPTOR(USBD_ITF_CDC, USBD_STR_CDC, USBD_CDC_EP_CMD, USBD_CDC_CMD_MAX_SIZE, USBD_CDC_EP_OUT,
-        USBD_CDC_EP_IN, USBD_CDC_IN_OUT_MAX_SIZE),
+    TUD_CDC_DESCRIPTOR(
+        USBD_ITF_CDC,
+        USBD_STR_CDC,
+        USBD_CDC_EP_CMD,
+        USBD_CDC_CMD_MAX_SIZE,
+        USBD_CDC_EP_OUT,
+        USBD_CDC_EP_IN,
+        USBD_CDC_IN_OUT_MAX_SIZE
+    ),
 
     // Vendor interface
     9,
@@ -116,8 +130,7 @@ static const char* const usbd_desc_str[] = {
     [USBD_STR_VENDOR_CONTROL] = "Game Bub Control",
 };
 
-const uint8_t* tud_descriptor_device_cb(void)
-{
+const uint8_t* tud_descriptor_device_cb(void) {
     // Set device version.
     uint16_t bcdDevice = 0;
     bcdDevice |= ((rust_info_hardware_version() >> 16) & 0xFF) << 8; // hw major
@@ -127,13 +140,11 @@ const uint8_t* tud_descriptor_device_cb(void)
     return (const uint8_t*)&usbd_desc_device;
 }
 
-const uint8_t* tud_descriptor_configuration_cb(__unused uint8_t index)
-{
+const uint8_t* tud_descriptor_configuration_cb(__unused uint8_t index) {
     return usbd_desc_cfg;
 }
 
-const uint16_t* tud_descriptor_string_cb(uint8_t index, __unused uint16_t langid)
-{
+const uint16_t* tud_descriptor_string_cb(uint8_t index, __unused uint16_t langid) {
 #ifndef USBD_DESC_STR_MAX
 #define USBD_DESC_STR_MAX (20)
 #elif USBD_DESC_STR_MAX > 127

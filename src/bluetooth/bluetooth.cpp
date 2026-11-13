@@ -14,7 +14,7 @@ constexpr size_t kStackSize = 16 * 1024;
 
 /// Threshold for reporting triggers as L2/R2 presses
 constexpr int32_t kTriggerThreshold = 32;
-}
+} // namespace
 
 struct GamepadInfo {
     uint32_t id;
@@ -45,7 +45,8 @@ static void platform_on_init_complete(void) {
         /* conn_latency */ 0,
         /* supervision_timeout */ 0x0048,
         /* min_ce_length */ 2,
-        /* max_ce_length */ 0x0030);
+        /* max_ce_length */ 0x0030
+    );
 
     uni_bt_list_keys_unsafe();
 
@@ -55,8 +56,12 @@ static void platform_on_init_complete(void) {
     uni_property_dump_all();
 }
 
-static uni_error_t platform_on_device_discovered(bd_addr_t addr, const char* name, uint16_t device_class,
-                                                 uint8_t rssi) {
+static uni_error_t platform_on_device_discovered(
+    bd_addr_t addr,
+    const char* name,
+    uint16_t device_class,
+    uint8_t rssi
+) {
     (void)addr;
     (void)name;
     (void)device_class;
@@ -84,9 +89,9 @@ static void platform_on_device_disconnected(uni_hid_device_t* d) {
 
 static bool has_analog_sticks(uni_hid_device_t* d) {
     // TODO figure out if we need to hardcode these
-    if (d->controller_type == k_eControllerType_iCadeController ||
-        d->controller_type == k_eControllerType_SmartTVRemoteController ||
-        d->controller_type == k_eControllerType_AtariJoystick) {
+    if (d->controller_type == k_eControllerType_iCadeController
+        || d->controller_type == k_eControllerType_SmartTVRemoteController
+        || d->controller_type == k_eControllerType_AtariJoystick) {
         return false;
     }
     // Nintendo Online SNES and Genesis
@@ -97,8 +102,8 @@ static bool has_analog_sticks(uni_hid_device_t* d) {
     if (d->vendor_id == 0x2820 && d->product_id == 0x0009) {
         return false;
     }
-    if (d->vendor_id == 0x2dc8 && (d->product_id == 0x0651 || d->product_id == 0x2830 ||
-                                  d->product_id == 0x2840 || d->product_id == 0x3230)) {
+    if (d->vendor_id == 0x2dc8
+        && (d->product_id == 0x0651 || d->product_id == 0x2830 || d->product_id == 0x2840 || d->product_id == 0x3230)) {
         return false;
     }
     return true;
@@ -135,8 +140,8 @@ static void platform_on_controller_data(uni_hid_device_t* d, uni_controller_t* c
         uni_gamepad_t* gp = &ctl->gamepad;
 
         GamepadData data;
-        data.buttons = ((gp->buttons & 0b1111) << 0) | ((gp->dpad & 0b1111) << 4) | ((gp->misc_buttons & 0b1111) << 8) |
-                       (((gp->buttons & 0b1111110000) >> 4) << 12);
+        data.buttons = ((gp->buttons & 0b1111) << 0) | ((gp->dpad & 0b1111) << 4) | ((gp->misc_buttons & 0b1111) << 8)
+            | (((gp->buttons & 0b1111110000) >> 4) << 12);
         data.buttons |= (gp->brake > kTriggerThreshold) ? (1 << 14) : 0;
         data.buttons |= (gp->throttle > kTriggerThreshold) ? (1 << 15) : 0;
         auto scale_stick = [](int32_t v) -> int16_t {
@@ -153,10 +158,7 @@ static void platform_on_controller_data(uni_hid_device_t* d, uni_controller_t* c
         data.rx = scale_stick(gp->axis_rx);
         data.ry = scale_stick(gp->axis_ry);
         data.rz = scale_trigger(gp->throttle);
-        rust_event_gamepad_data(
-            GetGamepadInfo(d)->id,
-            data
-        );
+        rust_event_gamepad_data(GetGamepadInfo(d)->id, data);
 
         static size_t num_events = 0;
         static TickType_t events_since = 0;
@@ -234,7 +236,13 @@ void BluetoothEnablePairing(bool enable) {
 void InitBluetooth() {
     // Create USB task, pin it to core 0.
     TaskHandle_t task_handle;
-    xTaskCreate(bluetooth_task, "bt", kStackSize, NULL, static_cast<UBaseType_t>(TaskPriority::kBluetooth),
-                &task_handle);
+    xTaskCreate(
+        bluetooth_task,
+        "bt",
+        kStackSize,
+        NULL,
+        static_cast<UBaseType_t>(TaskPriority::kBluetooth),
+        &task_handle
+    );
     vTaskCoreAffinitySet(task_handle, 1 << 0);
 }

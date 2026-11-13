@@ -10,7 +10,7 @@
 
 namespace {
 constexpr size_t kMaxGamepads = CFG_TUH_HID;
-}  // namespace
+} // namespace
 
 static std::array<std::optional<UsbHidGamepad>, kMaxGamepads> gamepads;
 
@@ -112,8 +112,5 @@ void UsbHidDriver::RequestReport() {
 }
 
 void UsbHidDriver::ReportData(GamepadData data) {
-    rust_event_gamepad_data(
-        gamepad_.gamepad_id,
-        data
-    );
+    rust_event_gamepad_data(gamepad_.gamepad_id, data);
 }

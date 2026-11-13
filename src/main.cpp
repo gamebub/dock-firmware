@@ -16,8 +16,7 @@
 
 bi_decl(bi_program_description(GIT_HASH_STRING));
 
-int main()
-{
+int main() {
     stdio_init_all();
     InitUsbDevice();
 
@@ -33,17 +32,14 @@ int main()
     return 0;
 }
 
-void vApplicationStackOverflowHook(TaskHandle_t /* task */, char* pcTaskName)
-{
+void vApplicationStackOverflowHook(TaskHandle_t /* task */, char* pcTaskName) {
     panic("Stack overflow in task %s\n", *pcTaskName);
 }
 
-void vApplicationMallocFailedHook(void)
-{
+void vApplicationMallocFailedHook(void) {
     panic("Malloc failed\n");
 }
 
-extern "C" const uint8_t* GetGitCommitHash()
-{
+extern "C" const uint8_t* GetGitCommitHash() {
     return GIT_HASH_BYTES;
 }
