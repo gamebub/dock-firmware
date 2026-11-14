@@ -2,7 +2,7 @@ cargo-features = ["trim-paths"]
 
 [package]
 name = "dock_rs"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 
 [lib]
